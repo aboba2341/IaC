@@ -9,12 +9,19 @@
   tags:
     - opensearch
 
-- name: Install and configure OpenSearch Dashboards
-  ansible.builtin.import_tasks: dashboards.yml
-  tags:
-    - dashboards
-
 - name: Verify OpenSearch API readiness
   ansible.builtin.import_tasks: verify.yml
   tags:
     - verify
+
+- name: Configure OpenSearch Security RBAC and data stream template
+  ansible.builtin.import_tasks: security.yml
+  when: opensearch_configure_rbac | bool
+  tags:
+    - security
+
+- name: Install and configure OpenSearch Dashboards
+  ansible.builtin.import_tasks: dashboards.yml
+  when: opensearch_install_dashboards | bool
+  tags:
+    - dashboards

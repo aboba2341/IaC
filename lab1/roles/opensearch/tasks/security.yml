@@ -1,0 +1,186 @@
+---
+- name: Validate RBAC user passwords are provided
+  ansible.builtin.assert:
+    that:
+      - item.password is defined
+      - item.password | length >= 8
+    fail_msg: "Password for RBAC user '{{ item.user }}' must be set via Ansible Vault or environment variable."
+  loop: "{{ opensearch_rbac_roles }}"
+  loop_control:
+    label: "{{ item.user }}"
+  no_log: true
+
+# 1. Шаблон индекса для data stream logs
+- name: Check existing index template for logs data stream
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_index_template/{{ opensearch_logs_index_template_name }}"
+    method: GET
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    status_code: [200, 404]
+  register: opensearch_existing_logs_template
+  changed_when: false
+  no_log: true
+
+- name: Create or update index template for logs data stream
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_index_template/{{ opensearch_logs_index_template_name }}"
+    method: PUT
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    body_format: json
+    body:
+      index_patterns:
+        - "{{ opensearch_logs_data_stream }}"
+      data_stream: {}
+      priority: 500
+      template:
+        settings:
+          number_of_shards: 1
+          number_of_replicas: 0
+        mappings:
+          properties:
+            "@timestamp":
+              type: date
+            message:
+              type: text
+    status_code: 200
+  when: >-
+    opensearch_existing_logs_template.status == 404
+    or (opensearch_existing_logs_template.json.index_templates[0].index_template.index_patterns | default([]))
+       != [opensearch_logs_data_stream]
+    or ('data_stream' not in (opensearch_existing_logs_template.json.index_templates[0].index_template | default({})))
+  changed_when: true
+  no_log: true
+
+# 2. Создание ролей через Security REST API
+- name: Check existing RBAC roles via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/roles/{{ item.name }}"
+    method: GET
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    status_code: [200, 404]
+  loop: "{{ opensearch_rbac_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: opensearch_existing_roles
+  changed_when: false
+  no_log: true
+
+- name: Create or update RBAC roles via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/roles/{{ item.item.name }}"
+    method: PUT
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    body_format: json
+    body: "{{ item.item.definition }}"
+    status_code: [200, 201]
+  loop: "{{ opensearch_existing_roles.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: >-
+    item.status == 404
+    or (item.json[item.item.name].cluster_permissions | default([]) | sort)
+       != (item.item.definition.cluster_permissions | sort)
+    or (item.json[item.item.name].index_permissions | default([]) | length)
+       != (item.item.definition.index_permissions | length)
+    or (
+      item.item.definition.index_permissions | length > 0
+      and (
+        (item.json[item.item.name].index_permissions[0].index_patterns | default([]) | sort)
+        != (item.item.definition.index_permissions[0].index_patterns | sort)
+        or (item.json[item.item.name].index_permissions[0].allowed_actions | default([]) | sort)
+        != (item.item.definition.index_permissions[0].allowed_actions | sort)
+      )
+    )
+  changed_when: true
+  no_log: true
+
+# 3. Создание внутренних пользователей через Security REST API
+- name: Check existing internal users via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/internalusers/{{ item.user }}"
+    method: GET
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    status_code: [200, 404]
+  loop: "{{ opensearch_rbac_roles }}"
+  loop_control:
+    label: "{{ item.user }}"
+  register: opensearch_existing_users
+  changed_when: false
+  no_log: true
+
+- name: Create internal users via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/internalusers/{{ item.item.user }}"
+    method: PUT
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    body_format: json
+    body:
+      password: "{{ item.item.password }}"
+      backend_roles: []
+      attributes: {}
+    status_code: [200, 201]
+  loop: "{{ opensearch_existing_users.results }}"
+  loop_control:
+    label: "{{ item.item.user }}"
+  when: item.status == 404
+  changed_when: true
+  no_log: true
+
+# 4. Сопоставление ролей и пользователей через Role Mapping API
+- name: Check existing role mappings via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/rolesmapping/{{ item.name }}"
+    method: GET
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    status_code: [200, 404]
+  loop: "{{ opensearch_rbac_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: opensearch_existing_mappings
+  changed_when: false
+  no_log: true
+
+- name: Create or update role mappings via Security REST API
+  ansible.builtin.uri:
+    url: "{{ opensearch_api_base_url }}/_plugins/_security/api/rolesmapping/{{ item.item.name }}"
+    method: PUT
+    url_username: "{{ opensearch_admin_user }}"
+    url_password: "{{ opensearch_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ opensearch_validate_certs }}"
+    body_format: json
+    body:
+      backend_roles: []
+      hosts: []
+      users:
+        - "{{ item.item.user }}"
+    status_code: [200, 201]
+  loop: "{{ opensearch_existing_mappings.results }}"
+  loop_control:
+    label: "{{ item.item.name }} -> {{ item.item.user }}"
+  when: >-
+    item.status == 404
+    or (item.json[item.item.name].users | default([]) | sort) != [item.item.user]
+  changed_when: true
+  no_log: true

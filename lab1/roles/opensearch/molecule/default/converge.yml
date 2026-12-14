@@ -1,0 +1,18 @@
+---
+- name: Converge OpenSearch role with Security REST API
+  hosts: all
+  become: true
+
+  vars_files:
+    - ../../../../group_vars/opensearch/vault.yml
+
+  vars:
+    opensearch_heap_size: "512m"
+    opensearch_jvm_extra_options:
+      - "-XX:-UseContainerSupport"
+    opensearch_security_enabled: true
+    opensearch_configure_rbac: true
+    opensearch_install_dashboards: false
+
+  roles:
+    - role: opensearch

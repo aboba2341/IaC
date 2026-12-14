@@ -12,6 +12,7 @@
     group: opensearch-dashboards
     mode: "0660"
   notify: Restart OpenSearch Dashboards
+  no_log: "{{ opensearch_security_enabled | bool }}"
 
 - name: Enable and start OpenSearch Dashboards service
   ansible.builtin.systemd:

@@ -1,3 +1,6 @@
 # Managed by Ansible (role: opensearch)
 -Xms{{ opensearch_heap_size }}
 -Xmx{{ opensearch_heap_size }}
+{% for opt in opensearch_jvm_extra_options | default([]) %}
+{{ opt }}
+{% endfor %}
