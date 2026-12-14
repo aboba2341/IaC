@@ -1,0 +1,21 @@
+# Ansible
+*.retry
+.ansible/
+
+# Python / Molecule / venv
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.molecule/
+.cache/
+
+# Secrets
+*vault_pass*
+*.secret
+
+# macOS / Editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
