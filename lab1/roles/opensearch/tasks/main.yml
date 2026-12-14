@@ -1,0 +1,20 @@
+---
+- name: Prepare OS settings and OpenSearch APT repositories
+  ansible.builtin.import_tasks: system.yml
+  tags:
+    - system
+
+- name: Install and configure OpenSearch
+  ansible.builtin.import_tasks: opensearch.yml
+  tags:
+    - opensearch
+
+- name: Install and configure OpenSearch Dashboards
+  ansible.builtin.import_tasks: dashboards.yml
+  tags:
+    - dashboards
+
+- name: Verify OpenSearch API readiness
+  ansible.builtin.import_tasks: verify.yml
+  tags:
+    - verify

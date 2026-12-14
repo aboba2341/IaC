@@ -1,0 +1,50 @@
+---
+- name: Install prerequisite packages
+  ansible.builtin.apt:
+    name: "{{ opensearch_prerequisite_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure vm.max_map_count for OpenSearch
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "{{ opensearch_max_map_count }}"
+    sysctl_file: /etc/sysctl.d/99-opensearch.conf
+    state: present
+    reload: true
+
+- name: Configure PAM resource limits for opensearch user
+  ansible.builtin.copy:
+    src: opensearch-limits.conf
+    dest: /etc/security/limits.d/99-opensearch.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add OpenSearch APT repository
+  ansible.builtin.deb822_repository:
+    name: opensearch-3.x
+    types: deb
+    uris: "{{ opensearch_apt_repo_url }}"
+    suites: stable
+    components: main
+    signed_by: "{{ opensearch_apt_key_url }}"
+    state: present
+  register: opensearch_apt_repo
+
+- name: Add OpenSearch Dashboards APT repository
+  ansible.builtin.deb822_repository:
+    name: opensearch-dashboards-3.x
+    types: deb
+    uris: "{{ opensearch_dashboards_apt_repo_url }}"
+    suites: stable
+    components: main
+    signed_by: "{{ opensearch_apt_key_url }}"
+    state: present
+  register: opensearch_dashboards_apt_repo
+
+- name: Refresh APT cache after repository changes
+  ansible.builtin.apt:
+    update_cache: true
+  when: opensearch_apt_repo.changed or opensearch_dashboards_apt_repo.changed

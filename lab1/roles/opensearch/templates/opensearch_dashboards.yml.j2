@@ -1,0 +1,9 @@
+# Managed by Ansible (role: opensearch)
+server.host: "{{ opensearch_dashboards_host }}"
+server.port: {{ opensearch_dashboards_port }}
+server.ssl.enabled: {{ (opensearch_security_enabled | bool) | lower }}
+
+opensearch.hosts:
+  - "{{ 'https' if (opensearch_security_enabled | bool) else 'http' }}://{{ opensearch_network_host }}:{{ opensearch_http_port }}"
+
+opensearch_security.enabled: {{ (opensearch_security_enabled | bool) | lower }}
