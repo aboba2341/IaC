@@ -1,11 +1,12 @@
 ---
 - name: Wait for OpenSearch cluster health API to respond
   ansible.builtin.uri:
-    url: >-
-      {{ 'https' if (opensearch_security_enabled | bool) else 'http' }}://{{
-        '127.0.0.1' if opensearch_network_host == '0.0.0.0' else opensearch_network_host
-      }}:{{ opensearch_http_port }}/_cluster/health
+    url: "{{ opensearch_api_base_url }}/_cluster/health"
     method: GET
+    url_username: "{{ opensearch_admin_user if (opensearch_security_enabled | bool) else omit }}"
+    url_password: "{{ opensearch_admin_password if (opensearch_security_enabled | bool) else omit }}"
+    force_basic_auth: "{{ opensearch_security_enabled | bool }}"
+    validate_certs: "{{ opensearch_validate_certs }}"
     return_content: true
     status_code: 200
   register: opensearch_health_response
@@ -14,6 +15,7 @@
   until: >-
     opensearch_health_response.status == 200
     and (opensearch_health_response.json.status | default('')) in ['green', 'yellow']
+  no_log: "{{ opensearch_security_enabled | bool }}"
 
 - name: Display OpenSearch cluster health summary
   ansible.builtin.debug:

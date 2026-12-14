@@ -19,3 +19,57 @@ opensearch_dashboards_apt_repo_url: "https://artifacts.opensearch.org/releases/b
 
 # Минимально необходимое значение vm.max_map_count для Lucene / OpenSearch
 opensearch_max_map_count: 262144
+
+# Базовый URL OpenSearch API (вычисляется из сетевых настроек и флага безопасности)
+opensearch_api_scheme: "{{ 'https' if (opensearch_security_enabled | bool) else 'http' }}"
+opensearch_api_host: "{{ '127.0.0.1' if opensearch_network_host == '0.0.0.0' else opensearch_network_host }}"
+opensearch_api_base_url: "{{ opensearch_api_scheme }}://{{ opensearch_api_host }}:{{ opensearch_http_port }}"
+
+# Определение ролевой модели RBAC для Security REST API
+opensearch_rbac_roles:
+  - name: "{{ opensearch_writer_role }}"
+    user: "{{ opensearch_writer_user }}"
+    password: "{{ opensearch_writer_password }}"
+    definition:
+      # OpenSearch проверяет indices:data/write/bulk на уровне transport-запроса (без прав чтения и управления кластером),
+      # а запись в конкретные индексы строго ограничивается index_permissions ниже.
+      cluster_permissions:
+        - "indices:data/write/bulk"
+      index_permissions:
+        - index_patterns:
+            - "{{ opensearch_logs_data_stream }}"
+            - ".ds-{{ opensearch_logs_data_stream }}-*"
+          allowed_actions:
+            - "indices:admin/auto_configure"
+            - "indices:admin/create"
+            - "indices:admin/data_stream/create"
+            - "indices:admin/mapping/put"
+            - "indices:data/write/index"
+            - "indices:data/write/bulk*"
+      tenant_permissions: []
+
+  - name: "{{ opensearch_reader_role }}"
+    user: "{{ opensearch_reader_user }}"
+    password: "{{ opensearch_reader_password }}"
+    definition:
+      cluster_permissions: []
+      index_permissions:
+        - index_patterns:
+            - "{{ opensearch_logs_data_stream }}*"
+          allowed_actions:
+            - "indices:data/read/*"
+      tenant_permissions: []
+
+  - name: "{{ opensearch_cluster_admin_role }}"
+    user: "{{ opensearch_cluster_admin_user }}"
+    password: "{{ opensearch_cluster_admin_password }}"
+    definition:
+      cluster_permissions:
+        - "cluster:monitor/main"
+        - "cluster:monitor/health"
+        - "cluster:monitor/state"
+        - "cluster:monitor/nodes/info"
+        - "cluster:monitor/nodes/stats"
+        - "cluster:admin/settings/update"
+      index_permissions: []
+      tenant_permissions: []
