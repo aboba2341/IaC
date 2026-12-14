@@ -1,0 +1,6 @@
+---
+- name: Test opensearch role
+  hosts: opensearch
+  become: true
+  roles:
+    - role: opensearch

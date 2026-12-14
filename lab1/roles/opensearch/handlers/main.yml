@@ -1,0 +1,14 @@
+---
+- name: Restart OpenSearch
+  ansible.builtin.systemd:
+    name: "{{ opensearch_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: not (opensearch_service_start is defined and opensearch_service_start.changed)
+
+- name: Restart OpenSearch Dashboards
+  ansible.builtin.systemd:
+    name: "{{ opensearch_dashboards_service_name }}"
+    state: restarted
+    daemon_reload: true
+  when: not (opensearch_dashboards_service_start is defined and opensearch_dashboards_service_start.changed)

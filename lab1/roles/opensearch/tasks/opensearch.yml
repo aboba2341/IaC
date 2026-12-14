@@ -1,0 +1,45 @@
+---
+- name: Install OpenSearch package
+  ansible.builtin.apt:
+    name: "opensearch={{ opensearch_version }}"
+    state: present
+  environment:
+    DISABLE_INSTALL_DEMO_CONFIG: "{{ (not (opensearch_security_enabled | bool)) | lower }}"
+    DISABLE_SECURITY_PLUGIN: "{{ (not (opensearch_security_enabled | bool)) | lower }}"
+
+- name: Deploy OpenSearch main configuration
+  ansible.builtin.template:
+    src: opensearch.yml.j2
+    dest: "{{ opensearch_config_dir }}/opensearch.yml"
+    owner: root
+    group: opensearch
+    mode: "0660"
+  notify: Restart OpenSearch
+
+- name: Ensure JVM options drop-in directory exists
+  ansible.builtin.file:
+    path: "{{ opensearch_config_dir }}/jvm.options.d"
+    state: directory
+    owner: root
+    group: opensearch
+    mode: "0755"
+
+- name: Deploy OpenSearch JVM heap options
+  ansible.builtin.template:
+    src: heap.options.j2
+    dest: "{{ opensearch_config_dir }}/jvm.options.d/heap.options"
+    owner: root
+    group: opensearch
+    mode: "0644"
+  notify: Restart OpenSearch
+
+- name: Enable and start OpenSearch service
+  ansible.builtin.systemd:
+    name: "{{ opensearch_service_name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  register: opensearch_service_start
+
+- name: Flush handlers to apply OpenSearch config changes before API check
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,7 @@
+---
+- name: Install and configure OpenSearch and OpenSearch Dashboards
+  hosts: opensearch
+  become: true
+
+  roles:
+    - role: opensearch
