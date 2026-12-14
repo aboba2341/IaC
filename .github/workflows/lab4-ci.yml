@@ -18,7 +18,7 @@ on:
 
 env:
   APP_DIR: lab4
-  BUILD_PATH: ./stats
+  BUILD_PATH: stats
 
 jobs:
   # Stage: test — модульные тесты Go-приложения
@@ -36,6 +36,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.25"
+          cache: false
 
       - name: Run unit tests
         run: go test -v ./...
@@ -44,7 +45,6 @@ jobs:
   format:
     name: Format check (gofmt)
     runs-on: ubuntu-latest
-    continue-on-error: true
     defaults:
       run:
         working-directory: ${{ env.APP_DIR }}
@@ -56,8 +56,10 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.25"
+          cache: false
 
       - name: Check Go code formatting
+        continue-on-error: true
         run: |
           UNFORMATTED="$(gofmt -l .)"
           if [ -n "$UNFORMATTED" ]; then
@@ -82,6 +84,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.25"
+          cache: false
 
       - name: Build Go application
         run: |
@@ -117,4 +120,4 @@ jobs:
           INPUT_NUMBERS: ${{ inputs.numbers || '10 20 30 40' }}
         run: |
           chmod +x "$BUILD_PATH"
-          "$BUILD_PATH" $INPUT_NUMBERS
+          "./$BUILD_PATH" $INPUT_NUMBERS
