@@ -1,0 +1,16 @@
+{
+  "cluster_permissions": [
+    "cluster:monitor/health"
+  ],
+  "index_permissions": [
+    {
+      "index_patterns": [
+        "logs*"
+      ],
+      "allowed_actions": [
+        "indices:data/read/*"
+      ]
+    }
+  ],
+  "tenant_permissions": []
+}

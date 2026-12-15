@@ -1,0 +1,19 @@
+{
+  "cluster_permissions": [
+    "cluster:monitor/health"
+  ],
+  "index_permissions": [
+    {
+      "index_patterns": [
+        "logs*",
+        "other-index"
+      ],
+      "allowed_actions": [
+        "indices:data/read/*",
+        "indices:data/write/index",
+        "indices:admin/delete"
+      ]
+    }
+  ],
+  "tenant_permissions": []
+}
