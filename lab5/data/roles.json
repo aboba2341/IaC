@@ -1,0 +1,52 @@
+{
+  "opensearch_roles": {
+    "logs_writer_role": {
+      "cluster_permissions": [
+        "indices:data/write/bulk"
+      ],
+      "index_permissions": [
+        {
+          "index_patterns": [
+            "logs",
+            ".ds-logs-*"
+          ],
+          "allowed_actions": [
+            "indices:admin/auto_configure",
+            "indices:admin/create",
+            "indices:admin/data_stream/create",
+            "indices:admin/mapping/put",
+            "indices:data/write/index",
+            "indices:data/write/bulk*"
+          ]
+        }
+      ],
+      "tenant_permissions": []
+    },
+    "logs_reader_role": {
+      "cluster_permissions": [],
+      "index_permissions": [
+        {
+          "index_patterns": [
+            "logs*"
+          ],
+          "allowed_actions": [
+            "indices:data/read/*"
+          ]
+        }
+      ],
+      "tenant_permissions": []
+    },
+    "cluster_admin_role": {
+      "cluster_permissions": [
+        "cluster:monitor/main",
+        "cluster:monitor/health",
+        "cluster:monitor/state",
+        "cluster:monitor/nodes/info",
+        "cluster:monitor/nodes/stats",
+        "cluster:admin/settings/update"
+      ],
+      "index_permissions": [],
+      "tenant_permissions": []
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "opensearch_spec": {
+    "engine": "opensearch",
+    "version": "3.8",
+    "logs_data_stream": {
+      "name": "logs",
+      "allowed_write_patterns": [
+        "logs",
+        ".ds-logs-*"
+      ],
+      "allowed_read_patterns": [
+        "logs*"
+      ]
+    },
+    "role_mapping": {
+      "logs_writer_role": "writer",
+      "logs_reader_role": "reader",
+      "cluster_admin_role": "cluster_admin"
+    },
+    "permissions": {
+      "writer": {
+        "allowed_cluster_permissions": [
+          "indices:data/write/bulk"
+        ],
+        "allowed_index_actions": [
+          "indices:data/write/index",
+          "indices:data/write/bulk",
+          "indices:data/write/bulk*",
+          "indices:admin/auto_configure",
+          "indices:admin/create",
+          "indices:admin/data_stream/create",
+          "indices:admin/mapping/put",
+          "write",
+          "create_index"
+        ],
+        "required_write_actions": [
+          "indices:data/write/index",
+          "indices:data/write/bulk",
+          "indices:data/write/bulk*",
+          "write"
+        ]
+      },
+      "reader": {
+        "allowed_index_actions": [
+          "indices:data/read/*",
+          "indices:data/read/search",
+          "indices:data/read/search*",
+          "indices:data/read/get",
+          "indices:data/read/mget",
+          "indices:data/read/msearch",
+          "indices:data/read/scroll",
+          "indices:data/read/field_caps",
+          "read",
+          "search"
+        ],
+        "required_read_actions": [
+          "indices:data/read/*",
+          "indices:data/read/search",
+          "indices:data/read/search*",
+          "read",
+          "search"
+        ]
+      },
+      "cluster_admin": {
+        "allowed_cluster_permissions": [
+          "cluster:monitor/main",
+          "cluster:monitor/health",
+          "cluster:monitor/state",
+          "cluster:monitor/nodes/info",
+          "cluster:monitor/nodes/stats",
+          "cluster:monitor/stats",
+          "cluster:monitor/task/get",
+          "cluster:monitor/*",
+          "cluster:admin/settings/get",
+          "cluster:admin/settings/update",
+          "cluster:admin/settings/*",
+          "cluster_monitor"
+        ],
+        "required_info_permissions": [
+          "cluster:monitor/main",
+          "cluster:monitor/health",
+          "cluster:monitor/state",
+          "cluster:monitor/nodes/info",
+          "cluster:monitor/*",
+          "cluster_monitor"
+        ],
+        "required_settings_permissions": [
+          "cluster:admin/settings/update",
+          "cluster:admin/settings/*"
+        ]
+      }
+    }
+  }
+}

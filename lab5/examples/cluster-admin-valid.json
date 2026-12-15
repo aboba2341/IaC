@@ -1,0 +1,12 @@
+{
+  "cluster_permissions": [
+    "cluster:monitor/main",
+    "cluster:monitor/health",
+    "cluster:monitor/state",
+    "cluster:monitor/nodes/info",
+    "cluster:monitor/nodes/stats",
+    "cluster:admin/settings/update"
+  ],
+  "index_permissions": [],
+  "tenant_permissions": []
+}
